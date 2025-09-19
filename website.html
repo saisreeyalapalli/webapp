@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Web App with Weather</title>
+  <style>
+    /* Reset */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #6dd5fa, #2980b9);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassmorphism Card */
+    .card {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+      color: white;
+    }
+
+    .card h2 {
+      margin-bottom: 20px;
+      font-size: 26px;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+
+    /* Inputs with glow */
+    input[type="text"],
+    input[type="password"] {
+      width: 90%;
+      padding: 12px 16px;
+      margin: 12px 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      font-size: 16px;
+      outline: none;
+      transition: 0.3s;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    input:focus {
+      border-color: #00ffcc;
+      box-shadow: 0 0 10px #00ffcc, inset 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    /* Buttons with 3D hover */
+    button.main-btn {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      margin-top: 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: transform 0.25s, box-shadow 0.25s;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    button.main-btn:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+
+    /* Header */
+    header {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: fixed;
+      width: 100%;
+      top: 0;
+      left: 0;
+      z-index: 1000;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    }
+
+    header .nav-buttons {
+      display: flex;
+      gap: 15px;
+    }
+    header button {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+    header button:hover {
+      background: rgba(255,255,255,0.35);
+    }
+    header .logout {
+      background: #ff4d4d;
+    }
+    header .logout:hover {
+      background: #cc0000;
+    }
+
+    /* Profile image with glow */
+    .profile img {
+      width: 120px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.6);
+      margin: 15px 0;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.7);
+    }
+
+    /* Popup animation for profile */
+    .popup {
+      animation: scaleIn 0.5s ease forwards;
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.7);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* Weather Info */
+    .weather-info {
+      margin-top: 20px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #fff;
+    }
+    .weather-info img {
+      margin-top: 10px;
+    }
+
+    .error {
+      color: #ffaaaa;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Page -->
+  <div id="loginPage" class="container">
+    <div class="card">
+      <h2>Login</h2>
+      <input type="text" id="username" placeholder="Username">
+      <input type="password" id="password" placeholder="Password">
+      <button class="main-btn" onclick="login()">Login</button>
+      <p id="errorMsg" class="error"></p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appPage" class="hidden">
+    <!-- Header -->
+    <header>
+      <div class="nav-buttons">
+        <button onclick="showSection('profile')">Profile</button>
+        <button onclick="showSection('weather')">Weather</button>
+      </div>
+      <button class="logout" onclick="logout()">Logout</button>
+    </header>
+
+    <!-- Profile Section -->
+    <div id="profile" class="container hidden">
+      <div class="card profile" id="profileCard">
+        <h2>User Profile</h2>
+        <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="User Icon">
+        <p><strong>Name:</strong> <span id="profileName"></span></p>
+        <p><strong>Email:</strong> <span id="profileEmail"></span></p>
+      </div>
+    </div>
+
+    <!-- Weather Section -->
+    <div id="weather" class="container hidden">
+      <div class="card">
+        <h2>Weather Info</h2>
+        <input type="text" id="cityInput" placeholder="Enter city name (e.g., Bengaluru)">
+        <button class="main-btn" onclick="getWeather()">Get Weather</button>
+        <div class="weather-info" id="weatherInfo"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Default User
+    const user = {
+      username: "admin",
+      password: "1234",
+      name: "Admin User",
+      email: "admin@example.com"
+    };
+
+    window.onload = function() {
+      const loggedIn = localStorage.getItem("loggedIn");
+      if (loggedIn === "true") {
+        showApp();
+      }
+    };
+
+    function login() {
+      const uname = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      const errorMsg = document.getElementById("errorMsg");
+
+      if (uname === user.username && pass === user.password) {
+        localStorage.setItem("loggedIn", "true");
+        showApp();
+      } else {
+        errorMsg.textContent = "Invalid username or password!";
+      }
+    }
+
+    function showApp() {
+      document.getElementById("loginPage").classList.add("hidden");
+      document.getElementById("appPage").classList.remove("hidden");
+
+      document.getElementById("profileName").textContent = user.name;
+      document.getElementById("profileEmail").textContent = user.email;
+
+      showSection("profile");
+    }
+
+    function showSection(section) {
+      document.getElementById("profile").classList.add("hidden");
+      document.getElementById("weather").classList.add("hidden");
+
+      const sectionDiv = document.getElementById(section);
+      sectionDiv.classList.remove("hidden");
+
+      if (section === "profile") {
+        const profileCard = document.getElementById("profileCard");
+        profileCard.classList.remove("popup"); // reset animation
+        void profileCard.offsetWidth; // reflow hack to restart animation
+        profileCard.classList.add("popup");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("loggedIn");
+      document.getElementById("appPage").classList.add("hidden");
+      document.getElementById("loginPage").classList.remove("hidden");
+      document.getElementById("username").value = "";
+      document.getElementById("password").value = "";
+      document.getElementById("errorMsg").textContent = "";
+    }
+
+    async function getWeather() {
+      const weatherInfo = document.getElementById("weatherInfo");
+      const city = document.getElementById("cityInput").value.trim();
+      const apiKey = "903dd20602a51fef9e4d2af0780189ef";
+
+      if (!city) {
+        weatherInfo.innerHTML = "Please enter a city name.";
+        return;
+      }
+
+      weatherInfo.innerHTML = "Loading...";
+
+      try {
+        const response = await fetch(
+          `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+        );
+        const data = await response.json();
+
+        if (response.ok) {
+          const temp = data.main.temp;
+          const desc = data.weather[0].description;
+          const icon = data.weather[0].icon;
+          const cityName = data.name;
+          const country = data.sys.country;
+
+          weatherInfo.innerHTML = `
+            <p><strong>City:</strong> ${cityName}, ${country}</p>
+            <p><strong>Temperature:</strong> ${temp} °C</p>
+            <p><strong>Description:</strong> ${desc}</p>
+            <img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="Weather Icon">
+          `;
+        } else {
+          weatherInfo.innerHTML = `Error: ${data.message}`;
+        }
+      } catch (error) {
+        weatherInfo.innerHTML = "Error fetching weather data.";
+      }
+    }
+  </script>
+</body>
+</html>
